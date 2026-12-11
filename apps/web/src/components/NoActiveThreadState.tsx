@@ -2,6 +2,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "./ui/empty";
 import { SidebarInset } from "./ui/sidebar";
 import { isElectron } from "../env";
 import { WorkspacePageHeader } from "./WorkspacePageHeader";
+import { WorkbenchSlot } from "../embed/customize";
 
 export function NoActiveThreadState() {
   return (
@@ -19,7 +20,8 @@ export function NoActiveThreadState() {
           )}
         </WorkspacePageHeader>
 
-        <Empty className="flex-1">
+        <WorkbenchSlot id="empty-thread" />
+        <Empty className="flex-1" data-t3wb-region="empty-thread">
           <div className="w-full max-w-lg px-8 py-12">
             <EmptyHeader className="max-w-none">
               <EmptyTitle>Pick a thread to continue</EmptyTitle>

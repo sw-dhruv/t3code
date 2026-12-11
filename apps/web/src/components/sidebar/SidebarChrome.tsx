@@ -39,6 +39,7 @@ import { SidebarProviderUpdatePill } from "./SidebarProviderUpdatePill";
 import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from "./SidebarUpdatePill";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { observeResize } from "~/lib/observeResize";
+import { WorkbenchRegion, WorkbenchSlot } from "../../embed/customize";
 
 export const SidebarChromeHeader = memo(function SidebarChromeHeader({
   isElectron,
@@ -286,7 +287,9 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
         </>
       )}
       <SidebarThreadUndoNotice />
-      <SidebarUpdatePill />
+      <WorkbenchRegion id="update-prompts">
+        <SidebarUpdatePill />
+      </WorkbenchRegion>
     </SidebarMenu>
   );
 });
@@ -294,9 +297,14 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
 export const SidebarChromeFooter = memo(function SidebarChromeFooter() {
   return (
     <SidebarFooter>
-      <SidebarProviderUpdatePill />
-      <SidebarUpdateArchitectureWarning />
-      <SidebarUtilityMenu />
+      <WorkbenchRegion id="update-prompts">
+        <SidebarProviderUpdatePill />
+        <SidebarUpdateArchitectureWarning />
+      </WorkbenchRegion>
+      <WorkbenchSlot id="sidebar-footer" />
+      <WorkbenchRegion id="sidebar-utility-menu">
+        <SidebarUtilityMenu />
+      </WorkbenchRegion>
     </SidebarFooter>
   );
 });

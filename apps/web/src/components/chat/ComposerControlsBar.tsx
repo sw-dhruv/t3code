@@ -30,6 +30,7 @@ import {
 } from "./ComposerModelEffort";
 import type { useComposerProviderModel } from "./useComposerProviderModel";
 import { resolveComposerControlsOwnership } from "./composerControlsOwnership";
+import { WorkbenchSlot } from "../../embed/customize";
 
 /**
  * The composer footer controls: the model picker (which also holds effort, speed and
@@ -307,6 +308,7 @@ export function ComposerControlsBar(props: {
           />
         </div>
       </>
+      <WorkbenchSlot id="composer-footer" />
     </>
   );
 }

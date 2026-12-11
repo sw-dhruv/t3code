@@ -1,7 +1,6 @@
 import { PRIMARY_LOCAL_ENVIRONMENT_ID, type DesktopEnvironmentBootstrap } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 
-import { readEmbedConnection } from "../../embed/connection";
 import { isLocalEnvironmentDisabled } from "../../localEnvironment";
 
 const PrimaryEnvironmentTargetSource = Schema.Literals([
@@ -294,13 +293,6 @@ export function resolvePrimaryEnvironmentHttpUrl(
 export function readPrimaryEnvironmentTarget(): PrimaryEnvironmentTarget | null {
   if (isLocalEnvironmentDisabled()) {
     return null;
-  }
-  const embedded = readEmbedConnection();
-  if (embedded) {
-    return {
-      source: "configured",
-      target: { httpBaseUrl: embedded.httpBaseUrl, wsBaseUrl: embedded.wsBaseUrl },
-    };
   }
   return (
     resolveDesktopPrimaryTarget() ??

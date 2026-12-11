@@ -1,20 +1,47 @@
-import { configureEmbedConnection, readEmbedConnection } from "./connection";
+import {
+  configureEmbedConnection,
+  installEmbedFetchAuthorization,
+  readEmbedConnection,
+} from "./connection";
+import type { WorkbenchCustomization } from "./customize";
 import { attachEmbedRoots } from "./documentRoot";
+
+export {
+  WORKBENCH_REGION_IDS,
+  WORKBENCH_SLOT_IDS,
+  type WorkbenchCustomization,
+  type WorkbenchRegionId,
+  type WorkbenchSlotContext,
+  type WorkbenchSlotId,
+  type WorkbenchSlotRenderer,
+} from "./customize";
 
 export type WorkbenchTheme = "light" | "dark";
 
 export interface WorkbenchOptions {
   readonly serverUrl: string;
-  readonly credential: string;
   readonly theme?: WorkbenchTheme;
   readonly initialPath?: string;
+  /** Asked for a one-time pairing code whenever the workbench holds no accepted session. */
+  readonly onNeedsPairing: () => Promise<string>;
+  readonly customize?: WorkbenchCustomization;
+}
+
+export interface WorkbenchProjectOptions {
+  readonly projectId?: string;
+  readonly workspaceRoot?: string;
 }
 
 export interface WorkbenchHandle {
   readonly setTheme: (theme: WorkbenchTheme) => void;
-  readonly setCredential: (credential: string) => void;
   readonly navigate: (path: string) => void;
   readonly currentPath: () => string;
+  readonly session: () => Promise<{ token: string } | null>;
+  readonly setDraft: (text: string, options?: WorkbenchProjectOptions) => Promise<void>;
+  readonly dispatch: (
+    text: string,
+    options?: WorkbenchProjectOptions & { readonly title?: string },
+  ) => Promise<{ threadId: string }>;
   readonly unmount: () => void;
 }
 
@@ -77,15 +104,17 @@ export async function mountWorkbench(
   }
   const existing = readEmbedConnection();
   if (existing === null) {
-    configureEmbedConnection(options.serverUrl, options.credential);
-  } else if (new URL(options.serverUrl).origin !== new URL(existing.httpBaseUrl).origin) {
+    configureEmbedConnection(options.serverUrl);
+  } else if (new URL(options.serverUrl).origin !== existing.origin) {
     throw new Error("The T3 workbench cannot switch servers within one page.");
-  } else {
-    existing.credential = options.credential;
   }
+  installEmbedFetchAuthorization();
   mounted = element;
   roots ??= createRoots();
   const { root, app, overlay } = roots;
+  const hidden = options.customize?.hide ?? [];
+  if (hidden.length > 0) root.setAttribute("data-t3wb-hide", hidden.join(" "));
+  else root.removeAttribute("data-t3wb-hide");
   element.append(root);
   document.body.append(overlay);
   workbench ??= import("./workbench");
@@ -93,15 +122,16 @@ export async function mountWorkbench(
   const session = await module.renderWorkbench(app, {
     theme: options.theme ?? "dark",
     initialPath: options.initialPath ?? "/",
+    onNeedsPairing: options.onNeedsPairing,
+    ...(options.customize ? { customize: options.customize } : {}),
   });
   return {
     setTheme: session.setTheme,
-    setCredential: (credential) => {
-      const connection = readEmbedConnection();
-      if (connection) connection.credential = credential;
-    },
     navigate: session.navigate,
     currentPath: session.currentPath,
+    session: session.session,
+    setDraft: session.setDraft,
+    dispatch: session.dispatch,
     unmount: () => {
       session.unmount();
       root.remove();
