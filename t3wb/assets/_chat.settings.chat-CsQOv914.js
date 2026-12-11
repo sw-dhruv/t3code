@@ -1,0 +1,1 @@
+import{n as e}from"./SettingsPanels-C4KuX-TT.js";var t=e;export{t as component};
