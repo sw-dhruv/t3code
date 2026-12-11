@@ -24,6 +24,8 @@ export interface WorkbenchOptions {
   readonly initialPath?: string;
   /** Asked for a one-time pairing code whenever the workbench holds no accepted session. */
   readonly onNeedsPairing: () => Promise<string>;
+  /** Called with a named WorkbenchPairingError when a code is refused; the next code is asked for after a backoff. */
+  readonly onPairingError?: (error: Error) => void;
   readonly customize?: WorkbenchCustomization;
 }
 
@@ -123,6 +125,7 @@ export async function mountWorkbench(
     theme: options.theme ?? "dark",
     initialPath: options.initialPath ?? "/",
     onNeedsPairing: options.onNeedsPairing,
+    ...(options.onPairingError ? { onPairingError: options.onPairingError } : {}),
     ...(options.customize ? { customize: options.customize } : {}),
   });
   return {

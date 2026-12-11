@@ -44,6 +44,7 @@ export async function renderWorkbench(
     readonly theme: "light" | "dark";
     readonly initialPath: string;
     readonly onNeedsPairing: () => Promise<string>;
+    readonly onPairingError?: (error: Error) => void;
     readonly customize?: WorkbenchCustomization;
   },
 ): Promise<WorkbenchSession> {
@@ -63,7 +64,7 @@ export async function renderWorkbench(
   }
   const activeRouter = router;
   await ready;
-  const embedSession = startEmbedSession(options.onNeedsPairing);
+  const embedSession = startEmbedSession(options.onNeedsPairing, options.onPairingError);
   const root = ReactDOM.createRoot(element);
   root.render(
     <React.StrictMode>

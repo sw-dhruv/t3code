@@ -87,64 +87,130 @@ async function savedSession(): Promise<SavedSession | null> {
   return saved;
 }
 
-async function reachable(): Promise<boolean> {
+async function liveEnvironmentId(): Promise<string | null> {
   const connection = readEmbedConnection();
-  if (connection === null) return false;
+  if (connection === null) return null;
   try {
     const response = await fetch(new URL("/.well-known/t3/environment", connection.httpBaseUrl), {
       cache: "no-store",
       credentials: "omit",
       headers: { authorization: `Bearer ${connection.token ?? "embed"}` },
     });
-    if (!response.ok) return false;
+    if (!response.ok) return null;
     const body = (await response.json()) as { environmentId?: unknown };
-    return typeof body.environmentId === "string";
+    return typeof body.environmentId === "string" ? body.environmentId : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
+const forgetEnvironment = createRuntimeCommand(connectionAtomRuntime, {
+  label: "embed:forget-environment",
+  execute: (environmentId: EnvironmentId) =>
+    EnvironmentRegistry.EnvironmentRegistry.pipe(
+      Effect.flatMap((registry) => registry.remove(environmentId)),
+    ),
+});
+
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+export type WorkbenchPairingError = Error & { readonly name: "WorkbenchPairingError" };
+
+function pairingError(message: string): WorkbenchPairingError {
+  const error = new Error(message);
+  error.name = "WorkbenchPairingError";
+  return error as WorkbenchPairingError;
+}
+
+function isPairingError(error: unknown): error is WorkbenchPairingError {
+  return error instanceof Error && error.name === "WorkbenchPairingError";
 }
 
 export interface EmbedSession {
   readonly ready: Promise<EnvironmentId>;
   readonly environmentId: () => EnvironmentId | null;
   readonly token: () => string | null;
+  readonly lastError: () => WorkbenchPairingError | null;
   readonly stop: () => void;
 }
 
-export function startEmbedSession(onNeedsPairing: () => Promise<string>): EmbedSession {
+const PAIRING_RETRY_MAX_MS = 60_000;
+
+export function startEmbedSession(
+  onNeedsPairing: () => Promise<string>,
+  onPairingError?: (error: WorkbenchPairingError) => void,
+): EmbedSession {
   let stopped = false;
   let environmentId: EnvironmentId | null = null;
   let pairing: Promise<void> | null = null;
+  let lastError: WorkbenchPairingError | null = null;
+  let failures = 0;
+
+  const awaitLiveEnvironment = async () => {
+    for (;;) {
+      if (stopped) return null;
+      const live = await liveEnvironmentId();
+      if (live !== null) return live;
+      await delay(REACHABILITY_INTERVAL_MS);
+    }
+  };
+
+  const discardIfReplaced = async (saved: EnvironmentId | null, live: string) => {
+    if (saved === null || saved === live) return saved;
+    await forgetEnvironment.run(appAtomRegistry, saved);
+    if (environmentId === saved) environmentId = null;
+    console.warn(`[t3wb] the machine now serves environment ${live}; forgot replaced ${saved}`);
+    return null;
+  };
 
   const pair = (expected: EnvironmentId | null) => {
     pairing ??= (async () => {
       const connection = readEmbedConnection();
       if (connection === null) return;
-      while (!stopped && !(await reachable())) await delay(REACHABILITY_INTERVAL_MS);
-      if (stopped) return;
+      const live = await awaitLiveEnvironment();
+      if (live === null) return;
+      const target = await discardIfReplaced(expected, live);
       const code = await onNeedsPairing();
       connection.pairingCode = code;
       try {
         const result = await connectPairing.run(appAtomRegistry, {
           host: connection.httpBaseUrl,
           pairingCode: code,
-          ...(expected === null ? {} : { expectedEnvironmentId: expected }),
+          ...(target === null ? {} : { expectedEnvironmentId: target }),
         });
         if (!AsyncResult.isSuccess(result)) {
-          throw new Error("The machine did not accept the pairing code.");
+          const failure = squashAtomCommandFailure(result);
+          const detail =
+            failure instanceof Error
+              ? failure.message
+              : typeof failure === "object" && failure !== null && "detail" in failure
+                ? String((failure as { detail: unknown }).detail)
+                : String(failure);
+          throw pairingError(`The machine did not accept the pairing code: ${detail}`);
         }
         environmentId = result.value;
+        lastError = null;
+        failures = 0;
         await savedSession();
       } finally {
         connection.pairingCode = null;
       }
-    })().finally(() => {
-      pairing = null;
-    });
+    })()
+      .catch(async (error: unknown) => {
+        lastError = isPairingError(error)
+          ? error
+          : pairingError(error instanceof Error ? error.message : String(error));
+        console.error(`[t3wb] ${lastError.message}`);
+        onPairingError?.(lastError);
+        failures += 1;
+        await delay(Math.min(PAIRING_RETRY_MAX_MS, REACHABILITY_INTERVAL_MS * 2 ** failures));
+        throw lastError;
+      })
+      .finally(() => {
+        pairing = null;
+      });
     return pairing;
   };
 
@@ -167,13 +233,14 @@ export function startEmbedSession(onNeedsPairing: () => Promise<string>): EmbedS
 
   const ready = (async () => {
     let saved = await savedSession();
+    const live = await awaitLiveEnvironment();
+    if (live === null) throw new Error("The workbench was unmounted.");
+    if (saved !== null && (await discardIfReplaced(saved.environmentId, live)) === null) {
+      saved = await savedSession();
+    }
     while (saved === null || saved.token === null) {
       if (stopped) throw new Error("The workbench was unmounted.");
-      try {
-        await pair(saved?.environmentId ?? null);
-      } catch {
-        await delay(REACHABILITY_INTERVAL_MS);
-      }
+      await pair(saved?.environmentId ?? null).catch(() => undefined);
       saved = await savedSession();
     }
     environmentId = saved.environmentId;
@@ -185,6 +252,7 @@ export function startEmbedSession(onNeedsPairing: () => Promise<string>): EmbedS
     ready,
     environmentId: () => environmentId,
     token: () => readEmbedConnection()?.token ?? null,
+    lastError: () => lastError,
     stop: () => {
       stopped = true;
     },
