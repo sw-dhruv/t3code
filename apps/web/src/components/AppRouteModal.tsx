@@ -7,6 +7,7 @@ import { useCloseAppModal } from "./sidebar/mainAppLocation";
 import { Button } from "./ui/button";
 import { DialogBackdrop } from "./ui/dialog";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "./ui/tooltip";
+import { portalContainer } from "../embed/documentRoot";
 
 /**
  * Large modal for the Settings and Usage routes. Esc, the close button, or a press on the
@@ -53,7 +54,7 @@ export function AppRouteModal({ label, children }: { label: string; children: Re
         if (!nextOpen) void closeAppModal();
       }}
     >
-      <DialogPrimitive.Portal>
+      <DialogPrimitive.Portal container={portalContainer()}>
         <DialogBackdrop />
         <DialogPrimitive.Viewport
           style={

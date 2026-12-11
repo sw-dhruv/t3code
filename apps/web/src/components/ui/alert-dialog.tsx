@@ -13,6 +13,7 @@ import {
   renderRetainedPopup,
   useDialogActionInitialFocus,
 } from "~/components/ui/dialog";
+import { portalContainer as embedPortalContainer } from "../../embed/documentRoot";
 
 function AlertDialog<Payload>(props: AlertDialogPrimitive.Root.Props<Payload>) {
   return (
@@ -76,7 +77,7 @@ function AlertDialogPopup({
     ),
   });
   return (
-    <AlertDialogPortal container={portalContainer}>
+    <AlertDialogPortal container={portalContainer ?? embedPortalContainer()}>
       <AlertDialogBackdrop />
       <AlertDialogViewport
         className={cn(bottomStickOnMobile && "max-sm:grid-rows-[1fr_auto] max-sm:p-0 max-sm:pt-12")}

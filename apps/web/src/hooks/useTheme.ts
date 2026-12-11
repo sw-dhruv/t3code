@@ -25,6 +25,7 @@ import {
   type ThemeHalves,
   type ThemePreferenceMode,
 } from "../themePalette";
+import { documentRoot, documentSurface, rootStateClass } from "../embed/documentRoot";
 
 type Theme = ThemePreference;
 type ThemeSnapshot = {
@@ -272,25 +273,25 @@ function resolveBrowserChromeSurface(): HTMLElement {
   return (
     document.querySelector<HTMLElement>("main[data-slot='sidebar-inset']") ??
     document.querySelector<HTMLElement>("[data-slot='sidebar-inner']") ??
-    document.body
+    documentSurface()
   );
 }
 
 export function syncBrowserChromeTheme() {
   if (typeof document === "undefined" || typeof getComputedStyle === "undefined") return;
-  const rootStyles = getComputedStyle(document.documentElement);
-  const themeChromeColor = document.documentElement.dataset.themeId
+  const rootStyles = getComputedStyle(documentRoot());
+  const themeChromeColor = documentRoot().dataset.themeId
     ? normalizeThemeColor(rootStyles.getPropertyValue("--app-chrome-background"))
     : null;
   const surfaceColor = normalizeThemeColor(
     getComputedStyle(resolveBrowserChromeSurface()).backgroundColor,
   );
-  const fallbackColor = normalizeThemeColor(getComputedStyle(document.body).backgroundColor);
+  const fallbackColor = normalizeThemeColor(getComputedStyle(documentSurface()).backgroundColor);
   const backgroundColor = themeChromeColor ?? surfaceColor ?? fallbackColor;
   if (!backgroundColor) return;
 
-  document.documentElement.style.backgroundColor = backgroundColor;
-  document.body.style.backgroundColor = backgroundColor;
+  documentRoot().style.backgroundColor = backgroundColor;
+  documentSurface().style.backgroundColor = backgroundColor;
   const themeColorMetas = document.querySelectorAll<HTMLMetaElement>(
     `meta[name="${THEME_COLOR_META_NAME}"]`,
   );
@@ -305,7 +306,7 @@ export function syncBrowserChromeTheme() {
 
 function applyTheme(theme: Theme, { suppressTransitions = false, preservePreview = true } = {}) {
   if (typeof document === "undefined" || typeof window === "undefined") return;
-  if (preservePreview && document.documentElement.dataset?.themeId === THEME_PREVIEW_ID) {
+  if (preservePreview && documentRoot().dataset?.themeId === THEME_PREVIEW_ID) {
     return;
   }
   const appearanceMode = readAppearanceModePreference(theme);
@@ -324,7 +325,7 @@ function applyTheme(theme: Theme, { suppressTransitions = false, preservePreview
   }
 
   if (suppressTransitions) {
-    document.documentElement.classList.add("no-transitions");
+    documentRoot().classList.add(rootStateClass("no-transitions"));
   }
   const resolvedAppearance = resolveThemeAppearance(
     theme,
@@ -334,15 +335,15 @@ function applyTheme(theme: Theme, { suppressTransitions = false, preservePreview
     themeHalves,
   );
   applyThemePalette(resolveThemeHalf(theme, themeHalves, resolvedAppearance), resolvedAppearance);
-  document.documentElement.classList.toggle("dark", resolvedAppearance === "dark");
+  documentRoot().classList.toggle(rootStateClass("dark"), resolvedAppearance === "dark");
   lastAppliedTheme = { theme, systemDark, followSystem, appearanceMode, themeHalves };
   syncBrowserChromeTheme();
   syncDesktopTheme(theme, followSystem, appearanceMode);
   if (suppressTransitions) {
     // Force a reflow so the no-transitions class takes effect before removal
-    void document.documentElement.offsetHeight;
+    void documentRoot().offsetHeight;
     requestAnimationFrame(() => {
-      document.documentElement.classList.remove("no-transitions");
+      documentRoot().classList.remove(rootStateClass("no-transitions"));
     });
   }
 }

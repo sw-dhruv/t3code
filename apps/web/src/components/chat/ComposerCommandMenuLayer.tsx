@@ -1,6 +1,8 @@
 import { type ReactNode, useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { observeResize } from "~/lib/observeResize";
+import { portalContainer } from "../../embed/documentRoot";
+import { documentRoot } from "../../embed/documentRoot";
 
 type ComposerCommandMenuPosition = {
   bottom: number;
@@ -38,7 +40,7 @@ export function ComposerCommandMenuLayer(props: {
       );
       const rect = (mainSurface ?? form ?? anchor).getBoundingClientRect();
       const rootFontSizePx =
-        Number.parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16;
+        Number.parseFloat(window.getComputedStyle(documentRoot()).fontSize) || 16;
       const drawerInsetRem = Number.parseFloat(
         window.getComputedStyle(form ?? anchor).getPropertyValue("--chat-composer-drawer-inset"),
       );
@@ -97,6 +99,6 @@ export function ComposerCommandMenuLayer(props: {
     >
       {props.children}
     </div>,
-    document.body,
+    portalContainer() ?? document.body,
   );
 }

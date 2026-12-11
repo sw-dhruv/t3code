@@ -542,10 +542,10 @@ export function terminalStatusFromRunningIds(
 }
 
 function synchronizeTerminalPulse(event: AnimationEvent<SVGSVGElement>) {
-  if (event.animationName !== "status-pulse") return;
+  if (!event.animationName.endsWith("status-pulse")) return;
 
   for (const animation of event.currentTarget.getAnimations()) {
-    if ("animationName" in animation && animation.animationName === "status-pulse") {
+    if ("animationName" in animation && String(animation.animationName).endsWith("status-pulse")) {
       animation.startTime = 0;
     }
   }

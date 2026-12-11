@@ -1,4 +1,5 @@
 import { THEME_COLOR_ROLES, getThemeColorVariable, type ThemeColorRole } from "../../themePalette";
+import { documentRoot } from "../../embed/documentRoot";
 
 export type ThemePaintKind = "background" | "border" | "foreground";
 
@@ -300,7 +301,7 @@ function changedThemePaintKinds(
 }
 
 function withThemeTokenProbeSession<Result>(run: () => Result): Result {
-  const root = document.documentElement;
+  const root = documentRoot();
   const wasAlreadyProbing = root.hasAttribute(THEME_TOKEN_PROBE_ATTRIBUTE);
   if (!wasAlreadyProbing) root.setAttribute(THEME_TOKEN_PROBE_ATTRIBUTE, "");
   try {
@@ -313,7 +314,7 @@ function withThemeTokenProbeSession<Result>(run: () => Result): Result {
 }
 
 function applyThemeTokenProbe(role: ThemeColorRole): () => void {
-  const root = document.documentElement;
+  const root = documentRoot();
   const variable = getThemeColorVariable(role);
   const originalValue = root.style.getPropertyValue(variable);
   const originalPriority = root.style.getPropertyPriority(variable);

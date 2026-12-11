@@ -3,6 +3,7 @@ import type { ClientSettings } from "@t3tools/contracts/settings";
 
 import completionUrl from "./assets/notification-completion.mp3";
 import inputUrl from "./assets/notification-input.mp3";
+import { isEmbedded } from "./embed/documentRoot";
 
 type NotificationMode = ClientSettings["notificationMode"];
 export const NOTIFICATION_MODE_LABELS = {
@@ -58,7 +59,7 @@ export function setNotificationBadge(count: number) {
       image = canvas.toDataURL("image/png");
     }
   }
-  if (!bridge) {
+  if (!bridge && !isEmbedded()) {
     if (image) {
       if (!badgeFavicon) {
         originalFavicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]') ?? undefined;

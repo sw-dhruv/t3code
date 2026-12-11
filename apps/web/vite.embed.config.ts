@@ -1,6 +1,7 @@
 import { defineConfig, mergeConfig, type ConfigEnv, type UserConfig } from "vite-plus";
 
 import baseConfig from "./vite.config";
+import { embedCssScopePlugin } from "./vite/embedCssScope";
 
 export default defineConfig(async (env: ConfigEnv) => {
   const base = (
@@ -8,6 +9,7 @@ export default defineConfig(async (env: ConfigEnv) => {
   ) as UserConfig;
   return mergeConfig(base, {
     base: "./",
+    plugins: [embedCssScopePlugin()],
     publicDir: false,
     build: {
       outDir: "dist-embed",

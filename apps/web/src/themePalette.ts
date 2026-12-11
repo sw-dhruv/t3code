@@ -33,6 +33,7 @@ import { appAtomRegistry, subscribeAtomChanges } from "./rpc/atomRegistry";
 import { applyThemeBackground } from "./themeBackground";
 import { applyThemeCss } from "./themeCss";
 import { themeServerEnvironmentThemesAtom } from "./state/server";
+import { documentRoot, rootStateClass } from "./embed/documentRoot";
 
 export { EMBER_THEME, GROVE_THEME, IRIS_THEME, OCEAN_THEME, T3_CHAT_THEME, THEME_COLOR_ROLES };
 export type { ThemeAppearance, ThemeColorRole, ThemeColors, ThemeDefinition, ThemeVariants };
@@ -1660,11 +1661,11 @@ export function applyThemeColorPreview(
   css?: string,
 ): void {
   if (typeof document === "undefined") return;
-  const root = document.documentElement;
+  const root = documentRoot();
   if (!root?.style) return;
 
   root.dataset.themeId = THEME_PREVIEW_ID;
-  root.classList.toggle("dark", appearance === "dark");
+  root.classList.toggle(rootStateClass("dark"), appearance === "dark");
   for (const [role, value] of Object.entries(colors) as Array<[ThemeColorRole, string]>) {
     if (isThemeColor(value)) root.style.setProperty(APP_THEME_VARIABLES[role], value);
   }
@@ -1676,7 +1677,7 @@ export function applyThemeColorPreview(
 export function applyThemePalette(theme: ThemePreference, appearance?: ThemeAppearance): void {
   if (typeof document === "undefined") return;
 
-  const root = document.documentElement;
+  const root = documentRoot();
   if (!root?.style) return;
 
   setThemePreviewAppearance(null);

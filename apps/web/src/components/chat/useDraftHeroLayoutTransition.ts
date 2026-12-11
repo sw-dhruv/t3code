@@ -4,6 +4,7 @@ import {
   DRAFT_HERO_TRANSITION_ANIMATION_ID,
   DRAFT_HERO_TRANSITION_EASING,
 } from "./draftHeroTransition";
+import { documentRoot } from "../../embed/documentRoot";
 
 export function useDraftHeroLayoutTransition(
   isDraftHeroState: boolean,
@@ -26,7 +27,7 @@ export function useDraftHeroLayoutTransition(
     const stateChanged = previousStateRef.current !== isDraftHeroState;
     const mobileComposerTransitionActive =
       typeof document !== "undefined" &&
-      document.documentElement.dataset.mobileComposerRouteTransition === "true";
+      documentRoot().dataset.mobileComposerRouteTransition === "true";
 
     animationRef.current?.cancel();
     animationRef.current = null;

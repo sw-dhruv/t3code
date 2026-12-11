@@ -143,6 +143,7 @@ import {
   type ComposerAttachmentInsertion,
 } from "./composerAttachmentInsertion";
 import type { ComposerDraftContextRecords } from "./composerContextPresentation";
+import { documentRoot, rootStateClass } from "../embed/documentRoot";
 
 export interface ComposerPromptEditorHandle {
   focus: () => void;
@@ -249,7 +250,7 @@ const SURROUND_CLOSE: Record<string, string> = {
 };
 
 function resolvedThemeFromDocument(): "light" | "dark" {
-  return document.documentElement.classList.contains("dark") ? "dark" : "light";
+  return documentRoot().classList.contains(rootStateClass("dark")) ? "dark" : "light";
 }
 
 const CHIP_NODE_SELECTION_CLASS_NAME =
@@ -866,7 +867,7 @@ function createComposerExtensions(richText: boolean) {
           composerCodeBlockHighlight({
             resolveTheme: () =>
               resolveDiffThemeName(
-                document.documentElement.classList.contains("dark") ? "dark" : "light",
+                documentRoot().classList.contains(rootStateClass("dark")) ? "dark" : "light",
               ),
           }),
           ...ComposerBlockExtensions.map((extension) =>

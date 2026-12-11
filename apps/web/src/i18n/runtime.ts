@@ -8,6 +8,7 @@ import {
 } from "../hooks/useSettings";
 import { initializeI18n } from "./initializeI18n";
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from "./locales";
+import { documentRoot } from "../embed/documentRoot";
 
 type LocaleTranslations = Awaited<ReturnType<typeof getTranslationsSnapshot>>;
 
@@ -46,7 +47,7 @@ function activateLocale(locale: string): void {
     return;
   }
   snapshot = { locale, translations: { ...loadedTranslations } };
-  document.documentElement.lang = locale;
+  documentRoot().lang = locale;
   for (const listener of listeners) listener();
 }
 

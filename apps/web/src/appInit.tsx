@@ -69,10 +69,11 @@ import { installCommandPaletteCommands } from "./shortcuts/commandPaletteCommand
 import { registerOpenFavoriteEditorCommand } from "./components/chat/OpenInPickerShortcut";
 import { environmentThreadShells, threadEnvironment } from "./state/threads";
 import { resolveActiveThreadRouteRef, resolveThreadRouteTarget } from "./threadRoutes";
+import { documentRoot, isEmbedded } from "./embed/documentRoot";
 
 /** Writes appearance settings onto the document, touching only the groups that changed. */
 function startClientAppearance(): void {
-  const root = document.documentElement;
+  const root = documentRoot();
   let applied: ClientSettings | null = null;
   let appliedSeparateFonts: boolean | null = null;
   const apply = () => {
@@ -255,9 +256,7 @@ export function startAppServices(history?: RouterHistory): AppRouter {
   startProviderAuthDelivery();
 
   // Electron loads the app from a file-backed shell, so hash history avoids path resolution issues.
-  const router = getRouter(
-    history ?? (isElectron ? createHashHistory() : createBrowserHistory()),
-  );
+  const router = getRouter(history ?? (isElectron ? createHashHistory() : createBrowserHistory()));
 
   if (isElectron) {
     syncDocumentElectronPlatformClasses(navigator.platform);
@@ -268,11 +267,11 @@ export function startAppServices(history?: RouterHistory): AppRouter {
 
   startClientAppearance();
   startI18n();
-  startDocumentTitle(router);
+  if (!isEmbedded()) startDocumentTitle(router);
   startHostEnvironmentLookup();
   startEnvironmentThemeRepaint();
   startThemeBackground();
-  startBrowserChromeThemeSync(router);
+  if (!isEmbedded()) startBrowserChromeThemeSync(router);
   startDefaultThemeAdoption();
   startModelPreferencesMigration();
   startAgentOpenedPreviews();

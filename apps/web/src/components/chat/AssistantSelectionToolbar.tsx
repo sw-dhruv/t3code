@@ -19,6 +19,7 @@ import {
 } from "~/lib/selectionActions";
 import { Button } from "../ui/button";
 import { BackgroundThreadContext } from "./backgroundThread";
+import { portalContainer } from "../../embed/documentRoot";
 
 export function AssistantSelectionToolbar({
   viewport,
@@ -211,6 +212,6 @@ export function AssistantSelectionToolbar({
       <QuoteIcon aria-hidden="true" className="size-3.5" />
       {tooLong ? "Shorten selection" : "Cite"}
     </Button>,
-    document.body,
+    portalContainer() ?? document.body,
   );
 }

@@ -34,6 +34,7 @@ import {
 } from "./toast.logic";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "./tooltip";
 import { useThreadRouteTarget } from "~/hooks/useThreadRouteTarget";
+import { portalContainer } from "../../embed/documentRoot";
 
 export type ThreadToastData = {
   threadRef?: ScopedThreadRef | null;
@@ -582,7 +583,7 @@ function Toasts({ position }: { position: ToastPosition }) {
   }, [toasts]);
 
   return (
-    <Toast.Portal data-slot="toast-portal">
+    <Toast.Portal container={portalContainer()} data-slot="toast-portal">
       <Toast.Viewport
         className={cn(
           "fixed z-100 mx-auto flex w-[calc(100%-var(--toast-inset)*2)] max-w-90 [--toast-header-offset:var(--workspace-topbar-height)] [--toast-inset:--spacing(4)] sm:[--toast-inset:--spacing(8)]",
@@ -725,7 +726,7 @@ function AnchoredToasts() {
   const activeThreadRef = useActiveThreadRefFromRoute();
 
   return (
-    <Toast.Portal data-slot="toast-portal-anchored">
+    <Toast.Portal container={portalContainer()} data-slot="toast-portal-anchored">
       <Toast.Viewport className="outline-none" data-slot="toast-viewport-anchored">
         {toasts
           .filter((toast) => shouldRenderThreadScopedToast(toast.data, activeThreadRef))

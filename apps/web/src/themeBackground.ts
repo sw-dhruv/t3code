@@ -7,6 +7,7 @@ import { assetEnvironment } from "./state/assets";
 import { themeEnvironmentIdAtom } from "./state/primaryEnvironment";
 import { themeServerEnvironmentThemesAtom } from "./state/server";
 import { environmentSession } from "./state/session";
+import { documentRoot } from "./embed/documentRoot";
 
 const THEME_BACKGROUND_VARIABLE = "--theme-background-image";
 
@@ -15,7 +16,7 @@ let loading: AbortController | null = null;
 let objectUrl: string | null = null;
 
 function show(nextUrl: string | null): void {
-  const root = document.documentElement;
+  const root = documentRoot();
   if (nextUrl === null) root.style.removeProperty(THEME_BACKGROUND_VARIABLE);
   else root.style.setProperty(THEME_BACKGROUND_VARIABLE, `url("${nextUrl}")`);
   if (objectUrl !== null) URL.revokeObjectURL(objectUrl);
@@ -91,6 +92,6 @@ export function applyThemeBackground(themeId: string | undefined): void {
 /** A new image revision does not change the palette, so it does not repaint the theme. */
 export function startThemeBackground(): () => void {
   return subscribeAtomChanges(themeServerEnvironmentThemesAtom, () =>
-    applyThemeBackground(document.documentElement.dataset.themeId),
+    applyThemeBackground(documentRoot().dataset.themeId),
   );
 }

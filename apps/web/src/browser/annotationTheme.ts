@@ -1,13 +1,14 @@
 import type { DesktopPreviewAnnotationTheme } from "@t3tools/contracts";
+import { documentRoot, rootStateClass } from "../embed/documentRoot";
 
 const readVariable = (styles: CSSStyleDeclaration, name: string, fallback: string): string =>
   styles.getPropertyValue(name).trim() || fallback;
 
 export function readPreviewAnnotationTheme(): DesktopPreviewAnnotationTheme {
-  const root = document.documentElement;
+  const root = documentRoot();
   const styles = getComputedStyle(root);
   return {
-    colorScheme: root.classList.contains("dark") ? "dark" : "light",
+    colorScheme: root.classList.contains(rootStateClass("dark")) ? "dark" : "light",
     radius: readVariable(styles, "--radius", "0.625rem"),
     background: readVariable(styles, "--background", "white"),
     foreground: readVariable(styles, "--contrast-foreground", "oklch(0.269 0 0)"),

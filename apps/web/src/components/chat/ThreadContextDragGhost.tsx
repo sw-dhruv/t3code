@@ -2,6 +2,7 @@ import { MessagesSquareIcon } from "lucide-react";
 import { createPortal } from "react-dom";
 
 import { useThreadContextDragGhost } from "./threadContextDrag";
+import { portalContainer } from "../../embed/documentRoot";
 
 export function ThreadContextDragGhost() {
   const ghost = useThreadContextDragGhost();
@@ -20,6 +21,6 @@ export function ThreadContextDragGhost() {
         </span>
       ) : null}
     </div>,
-    document.body,
+    portalContainer() ?? document.body,
   );
 }

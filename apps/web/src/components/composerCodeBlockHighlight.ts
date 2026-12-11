@@ -7,6 +7,7 @@ import type { DiffThemeName } from "~/lib/diffRendering";
 import { languageOfInfoString } from "~/composer-code-languages";
 import { getSyntaxHighlighterPromise } from "~/lib/syntaxHighlighting";
 import { highlighterLanguageOf } from "./chat/MarkdownCodeBlock.logic";
+import { documentRoot } from "../embed/documentRoot";
 
 interface HighlightedBlock {
   readonly signature: string;
@@ -145,7 +146,7 @@ export function composerCodeBlockHighlight(options: {
             // The theme lives on <html>, outside the editor, so nothing would
             // otherwise tell the view a repaint is due.
             const themeObserver = new MutationObserver(() => refresh(false));
-            themeObserver.observe(document.documentElement, {
+            themeObserver.observe(documentRoot(), {
               attributeFilter: ["class"],
             });
 

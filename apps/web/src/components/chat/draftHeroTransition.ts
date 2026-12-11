@@ -1,4 +1,5 @@
 import { flushSync } from "react-dom";
+import { documentRoot } from "../../embed/documentRoot";
 
 export const DRAFT_HERO_TRANSITION_ANIMATION_ID = "t3-draft-hero-transition";
 export const DRAFT_HERO_TRANSITION_EASING = "cubic-bezier(0.4, 0, 0.2, 1)";
@@ -84,7 +85,7 @@ async function runViewTransition(
   runUpdate: () => void,
   durationMs: number,
 ) {
-  const root = document.documentElement;
+  const root = documentRoot();
   let transitionFinished: Promise<void> | null = null;
   root.style.setProperty(MOBILE_COMPOSER_TRANSITION_DURATION_PROPERTY, `${String(durationMs)}ms`);
   root.dataset.mobileComposerRouteTransition = "true";

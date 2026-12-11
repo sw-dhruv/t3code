@@ -104,6 +104,7 @@ import {
   resolveTerminalFontSizePreference,
   TYPOGRAPHY_ADVANCED_STORAGE_KEY,
 } from "../appearanceFonts";
+import { documentRoot, documentSurface, rootStateClass } from "../embed/documentRoot";
 
 const MIN_DRAWER_HEIGHT = 180;
 const MAX_DRAWER_HEIGHT_RATIO = 0.75;
@@ -338,11 +339,11 @@ export function terminalThemeFromApp(mountElement?: HTMLElement | null): Ghostty
       ? true
       : colorScheme === "light"
         ? false
-        : document.documentElement.classList.contains("dark");
+        : documentRoot().classList.contains(rootStateClass("dark"));
   const fallbackBackground = isDark ? "rgb(14, 18, 24)" : "rgb(255, 255, 255)";
   const fallbackForeground = isDark ? "rgb(237, 241, 247)" : "rgb(28, 33, 41)";
-  const bodyStyles = getComputedStyle(document.body);
-  const rootThemeStyles = getComputedStyle(document.documentElement);
+  const bodyStyles = getComputedStyle(documentSurface());
+  const rootThemeStyles = getComputedStyle(documentRoot());
   const background = normalizeComputedColor(
     drawerStyles.backgroundColor,
     normalizeComputedColor(bodyStyles.backgroundColor, fallbackBackground),
@@ -1102,7 +1103,7 @@ function TerminalSessionViewport({
         if (!activeTerminal) return;
         activeTerminal.setTheme(terminalThemeFromApp(containerRef.current));
       });
-      themeObserver.observe(document.documentElement, {
+      themeObserver.observe(documentRoot(), {
         attributes: true,
         attributeFilter: ["class", "style"],
       });
