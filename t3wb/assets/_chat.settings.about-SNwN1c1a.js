@@ -1,0 +1,1 @@
+import{t as e}from"./SettingsPanels-BJ_PwBbP.js";var t=e;export{t as component};

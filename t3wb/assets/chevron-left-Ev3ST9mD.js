@@ -1,3 +1,1 @@
-import { o as e } from "./search-CTfj9FjD.js";
-var t = e(`chevron-left`, [[`path`, { d: `m15 18-6-6 6-6`, key: `1wnfg3` }]]);
-export { t };
+import{o as e}from"./search-CTfj9FjD.js";var t=e(`chevron-left`,[[`path`,{d:`m15 18-6-6 6-6`,key:`1wnfg3`}]]);export{t};
