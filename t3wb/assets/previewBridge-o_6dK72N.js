@@ -1,0 +1,1 @@
+import{NC as e,oO as t,ug as n}from"./utils-CKg-IIuf.js";var r=e(n);function i(e){let n=r(e);if(t(n))throw n.value;return e}var a=typeof window>`u`?null:window.desktopBridge?.preview??null,o=a?{...a,captureScreenshot:async e=>i(await a.captureScreenshot(e)),recording:{...a.recording,startScreencast:async e=>i(await a.recording.startScreencast(e))}}:null;export{o as t};

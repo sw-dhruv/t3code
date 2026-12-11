@@ -1,0 +1,1 @@
+import{Wl as e}from"./utils-CKg-IIuf.js";function t(t,n=t){return e(n)?t.replaceAll(`/`,`\\`):t}export{t};
