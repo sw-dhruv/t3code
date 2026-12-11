@@ -19,7 +19,11 @@ import { connectPairing } from "../connection/onboarding";
 import { connectionAtomRuntime } from "../connection/runtime";
 import { createNewThreadHandler } from "../hooks/useHandleNewThread";
 import { newMessageId, newThreadId } from "../lib/utils";
+import { type DraftId, useComposerDraftStore } from "../composerDraftStore";
 import {
+  deriveProviderInstanceEntries,
+  getDefaultProviderInstanceModel,
+  isProviderInstancePickerReady,
   resolveDefaultProviderModelSelection,
   resolveProjectDefaultProviderModelSelection,
 } from "../providerInstances";
@@ -212,22 +216,72 @@ async function chooseProject(
   }
 }
 
-function defaultModelSelection(
-  environmentId: EnvironmentId,
-  projectId: ProjectId,
-): ModelSelection | null {
+type ModelChoice =
+  | { readonly kind: "answering"; readonly selection: ModelSelection }
+  | { readonly kind: "none" }
+  | { readonly kind: "loading" };
+
+function answeringModelSelection(environmentId: EnvironmentId, projectId: ProjectId): ModelChoice {
   const config = appAtomRegistry.get(serverEnvironment.configValueAtom(environmentId));
-  if (config === null) return null;
+  if (config === null) return { kind: "loading" };
+  const entries = deriveProviderInstanceEntries(config.providers);
+  const answers = (instanceId: string) => {
+    const entry = entries.find((candidate) => candidate.instanceId === instanceId);
+    return (
+      entry !== undefined &&
+      isProviderInstancePickerReady(entry) &&
+      entry.snapshot.auth.status === "authenticated" &&
+      entry.models.length > 0
+    );
+  };
   const stored = config.settings.defaultModelSelection;
-  const resolved =
+  const preferred =
     stored === null
       ? resolveProjectDefaultProviderModelSelection(config.providers, config.settings, projectId)
       : resolveDefaultProviderModelSelection(config.providers, stored);
-  if (resolved !== null) return resolved;
-  const offered = config.providers.find(
-    (provider) => provider.enabled && provider.installed !== false && provider.models.length > 0,
-  );
-  return offered ? { instanceId: offered.instanceId, model: offered.models[0]!.slug } : null;
+  if (preferred !== null && answers(preferred.instanceId)) {
+    return { kind: "answering", selection: preferred };
+  }
+  const answering = entries.filter((entry) => answers(entry.instanceId));
+  const entry = answering.find((candidate) => !candidate.isDefault) ?? answering[0];
+  if (entry === undefined) return { kind: "none" };
+  const model = getDefaultProviderInstanceModel(config.providers, entry.instanceId);
+  return model
+    ? { kind: "answering", selection: { instanceId: entry.instanceId, model } }
+    : { kind: "none" };
+}
+
+async function settledModelChoice(
+  environmentId: EnvironmentId,
+  projectId: ProjectId,
+): Promise<ModelChoice> {
+  let choice = answeringModelSelection(environmentId, projectId);
+  for (let attempt = 0; choice.kind === "loading" && attempt < 60; attempt += 1) {
+    await delay(500);
+    choice = answeringModelSelection(environmentId, projectId);
+  }
+  return choice;
+}
+
+async function openDraft(
+  router: AppRouter,
+  environmentId: EnvironmentId,
+  projectId: ProjectId,
+  text: string,
+  choice: ModelChoice,
+): Promise<{ draftId: DraftId; threadId: string }> {
+  const opened = await createNewThreadHandler(router)(scopeProjectRef(environmentId, projectId), {
+    replace: true,
+    prompt: text,
+  });
+  if (opened === null) throw new Error("T3 Code could not open a new thread.");
+  if (choice.kind === "answering") {
+    useComposerDraftStore.getState().setModelSelection(opened.draftId, choice.selection, {
+      explicit: true,
+      replaceOptions: true,
+    });
+  }
+  return opened;
 }
 
 export async function setEmbedDraft(
@@ -238,11 +292,13 @@ export async function setEmbedDraft(
 ): Promise<void> {
   const environmentId = await session.ready;
   const projectId = await chooseProject(environmentId, choice);
-  const opened = await createNewThreadHandler(router)(scopeProjectRef(environmentId, projectId), {
-    replace: true,
-    prompt: text,
-  });
-  if (opened === null) throw new Error("T3 Code could not open a new thread.");
+  await openDraft(
+    router,
+    environmentId,
+    projectId,
+    text,
+    await settledModelChoice(environmentId, projectId),
+  );
 }
 
 export async function dispatchEmbedMessage(
@@ -253,12 +309,12 @@ export async function dispatchEmbedMessage(
 ): Promise<{ threadId: string }> {
   const environmentId = await session.ready;
   const projectId = await chooseProject(environmentId, options);
-  let modelSelection = defaultModelSelection(environmentId, projectId);
-  for (let attempt = 0; modelSelection === null && attempt < 60; attempt += 1) {
-    await delay(500);
-    modelSelection = defaultModelSelection(environmentId, projectId);
+  const choice = await settledModelChoice(environmentId, projectId);
+  if (choice.kind !== "answering") {
+    const draft = await openDraft(router, environmentId, projectId, text, choice);
+    return { threadId: draft.threadId };
   }
-  if (modelSelection === null) throw new Error("The machine offers no model to start a thread.");
+  const modelSelection = choice.selection;
   const runtimeMode =
     appAtomRegistry.get(serverEnvironment.configValueAtom(environmentId))?.settings
       .defaultRuntimeMode ?? DEFAULT_RUNTIME_MODE;
