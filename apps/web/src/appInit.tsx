@@ -5,7 +5,11 @@ import {
 } from "@t3tools/client-runtime/environment";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import type { ClientSettings } from "@t3tools/contracts/settings";
-import { createBrowserHistory, createHashHistory } from "@tanstack/react-router";
+import {
+  createBrowserHistory,
+  createHashHistory,
+  type RouterHistory,
+} from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
 
 import { applyAppearanceContrast } from "./appearanceContrast";
@@ -246,12 +250,14 @@ function startThreadOverlayRetention(router: AppRouter): void {
  * Starts every app-lifetime service once, before the first render, and returns the router.
  * They run for the life of the page, so their disposers are dropped here.
  */
-export function startAppServices(): AppRouter {
+export function startAppServices(history?: RouterHistory): AppRouter {
   // Ahead of the history: the provider auth code must leave the address before anything reads it.
   startProviderAuthDelivery();
 
   // Electron loads the app from a file-backed shell, so hash history avoids path resolution issues.
-  const router = getRouter(isElectron ? createHashHistory() : createBrowserHistory());
+  const router = getRouter(
+    history ?? (isElectron ? createHashHistory() : createBrowserHistory()),
+  );
 
   if (isElectron) {
     syncDocumentElectronPlatformClasses(navigator.platform);

@@ -154,12 +154,12 @@ export function registerNavigationHistoryCommands(router: AnyRouter): () => void
       "navigation.back": (event) => {
         event.preventDefault();
         event.stopPropagation();
-        window.history.back();
+        router.history.back();
       },
       "navigation.forward": (event) => {
         event.preventDefault();
         event.stopPropagation();
-        window.history.forward();
+        router.history.forward();
       },
     },
     {
@@ -212,7 +212,7 @@ function registerPullRequestsEscapeCommand(router: AnyRouter): () => void {
         const activeElement = document.activeElement;
         if (activeElement instanceof HTMLElement) activeElement.blur();
         if (router.state.location.state.__TSR_index !== 0) {
-          window.history.back();
+          router.history.back();
           return;
         }
         void router.navigate({ to: "/" });

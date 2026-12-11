@@ -1,6 +1,12 @@
+import { readEmbedConnection } from "../../embed/connection";
+
 let desktopBearerTokenPromise: Promise<string> | null = null;
 
 export function readDesktopPrimaryBearerToken(): Promise<string | null> {
+  const embedded = readEmbedConnection();
+  if (embedded) {
+    return Promise.resolve(embedded.credential);
+  }
   if (typeof window === "undefined") {
     return Promise.resolve(null);
   }
