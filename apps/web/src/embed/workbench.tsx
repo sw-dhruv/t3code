@@ -15,7 +15,9 @@ import {
   workbenchHideCss,
   type WorkbenchCustomization,
 } from "./customize";
+import { modelCatalogsAtom, type WorkbenchModelCatalog } from "./modelCatalog";
 import { dispatchEmbedMessage, setEmbedDraft, startEmbedSession } from "./session";
+import { appAtomRegistry } from "../rpc/atomRegistry";
 
 let router: AppRouter | null = null;
 let ready: Promise<void> | null = null;
@@ -46,9 +48,11 @@ export async function renderWorkbench(
     readonly onNeedsPairing: () => Promise<string>;
     readonly onPairingError?: (error: Error) => void;
     readonly customize?: WorkbenchCustomization;
+    readonly modelCatalogs?: ReadonlyArray<WorkbenchModelCatalog>;
   },
 ): Promise<WorkbenchSession> {
   setAppearanceMode(options.theme);
+  appAtomRegistry.set(modelCatalogsAtom, options.modelCatalogs ?? []);
   configureWorkbenchCustomization({ theme: options.theme, slots: options.customize?.slots ?? {} });
   if (document.getElementById("t3wb-hide-style") === null) {
     const style = document.createElement("style");

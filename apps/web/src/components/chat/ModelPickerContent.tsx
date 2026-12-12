@@ -32,6 +32,7 @@ import {
   parseModelPickerLegacySectionKey,
   parseModelPickerModelKey,
 } from "./modelPickerKeys";
+import { modelCostTier, modelCostTiersAtom } from "../../embed/modelCatalog";
 import { rankModelPickerSearch } from "@t3tools/client-runtime/model-search";
 import {
   Combobox,
@@ -455,6 +456,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       ),
   );
   const serverKeybindings = useAtomValue(primaryServerKeybindingsAtom);
+  const costTiers = useAtomValue(modelCostTiersAtom);
   const keybindings = providedKeybindings ?? serverKeybindings;
   const [searchHeight, setSearchHeight] = useState(0);
   const toggleFavorite = useToggleEnvironmentModelFavorite(props.environmentId);
@@ -1045,6 +1047,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                     slug={model.slug}
                     name={model.name}
                     subProvider={model.subProvider}
+                    costTier={modelCostTier(costTiers, model.instanceId, model.slug)}
                     instanceId={model.instanceId}
                     driverKind={model.driverKind}
                     providerDisplayName={model.instanceDisplayName}

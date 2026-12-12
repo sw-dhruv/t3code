@@ -4,6 +4,7 @@ import {
   readEmbedConnection,
 } from "./connection";
 import type { WorkbenchCustomization } from "./customize";
+import type { WorkbenchModelCatalog } from "./modelCatalog";
 import { attachEmbedRoots } from "./documentRoot";
 
 export {
@@ -15,6 +16,12 @@ export {
   type WorkbenchSlotId,
   type WorkbenchSlotRenderer,
 } from "./customize";
+export type {
+  WorkbenchCatalogGroup,
+  WorkbenchCatalogModel,
+  WorkbenchCostTier,
+  WorkbenchModelCatalog,
+} from "./modelCatalog";
 
 export type WorkbenchTheme = "light" | "dark";
 
@@ -27,6 +34,7 @@ export interface WorkbenchOptions {
   /** Called with a named WorkbenchPairingError when a code is refused; the next code is asked for after a backoff. */
   readonly onPairingError?: (error: Error) => void;
   readonly customize?: WorkbenchCustomization;
+  readonly modelCatalogs?: ReadonlyArray<WorkbenchModelCatalog>;
 }
 
 export interface WorkbenchProjectOptions {
@@ -127,6 +135,7 @@ export async function mountWorkbench(
     onNeedsPairing: options.onNeedsPairing,
     ...(options.onPairingError ? { onPairingError: options.onPairingError } : {}),
     ...(options.customize ? { customize: options.customize } : {}),
+    ...(options.modelCatalogs ? { modelCatalogs: options.modelCatalogs } : {}),
   });
   return {
     setTheme: session.setTheme,

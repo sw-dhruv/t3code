@@ -854,6 +854,10 @@ export function createServerEnvironmentAtoms<R, E>(
     readonly providerStatusDeltas?: boolean;
     /** Machine refresh replies carry no providers; the config stream already delivers them. */
     readonly omitRefreshedProviders?: boolean;
+    readonly presentProviders?: (
+      get: Atom.AtomContext,
+      providers: ServerConfig["providers"],
+    ) => ServerConfig["providers"];
   },
 ) {
   const configScheduler = createAtomCommandScheduler();
@@ -910,6 +914,11 @@ export function createServerEnvironmentAtoms<R, E>(
       return emptyConfigAtom;
     }
     let previousProviders: ServerConfig["providers"] | undefined;
+    const present = (get: Atom.AtomContext, config: ServerConfig): ServerConfig => {
+      if (options.presentProviders === undefined) return config;
+      const providers = options.presentProviders(get, config.providers);
+      return providers === config.providers ? config : { ...config, providers };
+    };
     return Atom.make((get): ServerConfig | null => {
       const projection = AsyncResult.getOrElse(
         get(configProjection({ environmentId, input: {} })),
@@ -924,10 +933,10 @@ export function createServerEnvironmentAtoms<R, E>(
         config,
         get(fetchedWorkspaceSnapshotsAtom(environmentId)),
       );
-      if (merged === config) return config;
+      if (merged === config) return present(get, config);
       // Keep provider identities stable across config events; the projection already reuses the rest.
       previousProviders = reuseUnchanged(previousProviders, merged.providers);
-      return { ...merged, providers: previousProviders };
+      return present(get, { ...merged, providers: previousProviders });
     }).pipe(Atom.withLabel(`environment-data:server:config:${environmentId}`));
   });
   const updateStateValueAtom = Atom.family((environmentId: EnvironmentId) =>

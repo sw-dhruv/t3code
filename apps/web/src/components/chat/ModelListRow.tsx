@@ -16,6 +16,7 @@ export const ModelListRow = memo(function ModelListRow(props: {
   slug: string;
   name: string;
   subProvider?: string | undefined;
+  costTier?: 1 | 2 | 3 | 4 | undefined;
   instanceId: ProviderInstanceId;
   driverKind: ProviderDriverKind;
   providerDisplayName: string;
@@ -101,6 +102,16 @@ export const ModelListRow = memo(function ModelListRow(props: {
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5">
+        {props.costTier ? (
+          <span
+            className="text-xs tabular-nums tracking-tight"
+            aria-label={`Relative cost ${props.costTier} of 4`}
+            title="Relative cost"
+          >
+            <span className="text-muted-foreground">{"$".repeat(props.costTier)}</span>
+            <span className="text-muted-foreground/25">{"$".repeat(4 - props.costTier)}</span>
+          </span>
+        ) : null}
         <Tooltip>
           <TooltipTrigger
             render={
