@@ -1,0 +1,1 @@
+import{t as e}from"./IntegrationsSettings-IP8_Z_Tj.js";var t=e;export{t as component};
